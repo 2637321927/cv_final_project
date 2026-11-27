@@ -1,0 +1,23 @@
+# Python, environments and test caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+
+# Local editors and OS files
+.idea/
+.vscode/
+Thumbs.db
+.DS_Store
+
+# Camera-specific calibration and local captures
+/camera.npz
+/calibration_images/
+/captures/
+
+# SLAM results and exported maps
+/runs/
+/result/
+*.ply
