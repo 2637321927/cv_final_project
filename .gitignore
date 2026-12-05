@@ -21,3 +21,10 @@ Thumbs.db
 /runs/
 /result/
 *.ply
+
+# Official LSD-SLAM local datasets, recordings and build artifacts
+/lsd_slam_reproduction/data/
+/lsd_slam_reproduction/runs/
+/lsd_slam_reproduction/upstream.tar
+*.bag
+*.bag.active

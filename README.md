@@ -2,6 +2,10 @@
 
 使用一台摄像头实时估计位姿和重建半稠密三维点云。预览窗口左侧是校正后的实时画面和跟踪特征，右侧是可旋转的三维点云与相机轨迹。演示输入是现场摄像头。
 
+## 官方 LSD-SLAM 复现
+
+`lsd_slam_reproduction/` 提供基于 Docker 的官方 LSD-SLAM 复现。相机入口支持去畸变预览和 `--live-map` 实时点云模式。[运行教程 HTML](lsd_slam_reproduction/run-guide.html) · [复现 README](lsd_slam_reproduction/README.md)
+
 ## 安装
 
 在终端激活你自己的 Conda 环境，然后在项目目录中运行。建议使用 Python 3.10 或更新版本，安装带窗口支持的 OpenCV。
@@ -12,13 +16,13 @@ python.exe -m pip install -r requirements.txt
 
 ## 校验相机参数
 
-项目里已有 `camera.npz`，采集分辨率是 **1280×720**。使用同一台相机、同一采集分辨率、相同的对焦和变焦设置时，可以直接用这份文件。先用前后对比窗口检查直线边缘和摄像头编号。按 **Q** 或 **Esc** 退出。
+将自己相机的 `camera.npz` 放到仓库根目录，或按下文生成。使用同一台相机、同一采集分辨率、相同的对焦和变焦设置时，可以复用标定文件。先用前后对比窗口检查直线边缘和摄像头编号。按 **Q** 或 **Esc** 退出。
 
 ```powershell
 python.exe preview_undistorted_camera.py --calib camera.npz --camera 0
 ```
 
-换相机或改变采集模式时重新标定。把棋盘格贴平，保留一圈白边，拍摄约 15–30 张完整清晰的照片，覆盖画面中央、四边和四角，改变倾角和距离。把照片放在 `calibration_images`。脚本至少需要 10 张识别成功的图像。原棋盘为纵向 9 行、横向 6 列方格，所以应填写 5 列 × 8 行内角点。
+换相机或改变采集模式时重新标定。把棋盘格贴平，保留一圈白边，拍摄约 15–30 张完整清晰的照片，覆盖画面中央、四边和四角，改变倾角和距离。把照片放在 `calibration_images`。脚本至少需要 10 张识别成功的图像。下面以横向 6 列、纵向 9 行方格为例，对应 5 列 × 8 行内角点，请按手头棋盘格调整。
 
 ```powershell
 python.exe calibrate_camera.py --images calibration_images --cols 5 --rows 8 --out camera.npz

@@ -1,0 +1,6 @@
+upstream/.git
+upstream/**/build
+upstream/**/bin
+upstream/**/lib
+data
+runs

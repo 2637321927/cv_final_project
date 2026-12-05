@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LSD-SLAM 运行教程</title>
+  <style>
+    :root { color-scheme: light; font: 16px/1.65 system-ui, "Microsoft YaHei", sans-serif; color: #172b30; background: #f4f7f7; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    .wrap { width: min(960px, calc(100% - 36px)); margin: 0 auto; }
+    header { background: #11282e; color: #f5fbfb; padding: 42px 0 33px; }
+    header p { color: #c7dddf; max-width: 55ch; }
+    h1 { font-size: clamp(1.85rem, 5vw, 2.8rem); line-height: 1.2; margin: 0 0 12px; }
+    h2 { margin: 0 0 10px; font-size: 1.38rem; line-height: 1.35; }
+    h3 { font-size: 1rem; margin: 0 0 6px; }
+    p { margin: 0 0 12px; }
+    nav { display: flex; gap: 6px 22px; flex-wrap: wrap; margin-top: 22px; }
+    nav a { color: #a7eeea; }
+    main { padding: 12px 0 40px; }
+    section { padding: 24px 0; border-bottom: 1px solid #d1ddde; scroll-margin-top: 16px; }
+    a { color: #00665f; text-underline-offset: 3px; }
+    code, pre { font-family: Consolas, ui-monospace, monospace; }
+    :not(pre) > code { background: #e6eded; padding: 1px 4px; border-radius: 4px; overflow-wrap: anywhere; }
+    .command { background: #14282f; border-radius: 8px; color: #edf9fa; margin: 10px 0 16px; overflow: hidden; }
+    .command-head { display: flex; justify-content: space-between; align-items: center; padding: 6px 12px; border-bottom: 1px solid #3b5056; font-size: .82rem; color: #b9cdd1; }
+    button { background: #23424b; color: #edf9fa; border: 1px solid #526c72; border-radius: 5px; padding: 3px 9px; font: inherit; cursor: pointer; }
+    button:hover { background: #31545d; }
+    :focus-visible { outline: 2px solid #17a79b; outline-offset: 3px; }
+    pre { padding: 12px; margin: 0; overflow: auto; font-size: .88rem; }
+    .modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 335px), 1fr)); gap: 18px; }
+    .mode { border: 1px solid #c9d7d9; border-radius: 9px; padding: 15px; background: #fff; min-width: 0; }
+    .mode .command { margin-bottom: 0; }
+    table { width: 100%; border-collapse: collapse; background: #fff; text-align: left; }
+    th, td { padding: 9px 12px; border-bottom: 1px solid #d1ddde; vertical-align: top; }
+    th { background: #e5efef; }
+    td:first-child { width: 34%; }
+    details { margin: 10px 0; }
+    summary { cursor: pointer; color: #00665f; }
+    details > p { margin-top: 8px; }
+    section > :last-child, header p:last-child { margin-bottom: 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>LSD-SLAM 运行教程</h1>
+      <p>在 Windows 上使用已标定的单目相机，预览去畸变视频，查看逐步生成的三维点云。</p>
+      <nav aria-label="教程章节">
+        <a href="#setup">环境准备</a>
+        <a href="#calibration">相机标定</a>
+        <a href="#live">启动方式</a>
+        <a href="#results">查看结果</a>
+        <a href="#room">Room 示例</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section id="setup">
+      <h2>1. 安装依赖并构建镜像</h2>
+      <p>准备 Python 3.10 或更新版本，打开 Docker Desktop 并使用 Linux 容器。在<strong>仓库根目录</strong>打开 PowerShell 执行下列命令。首次构建需要联网获取基础镜像和依赖。</p>
+      <div class="command"><pre><code>python.exe --version
+python.exe -m pip install -r requirements.txt
+docker version
+Set-Location .\lsd_slam_reproduction
+docker build --platform linux/amd64 -t cv-final-lsd-slam:indigo .</code></pre></div>
+      <p>如果电脑使用虚拟环境，请先激活它。构建完成后，当前目录应为 <code>lsd_slam_reproduction</code>。</p>
+    </section>
+    <section id="calibration">
+      <h2>2. 准备并检查标定参数</h2>
+      <p>把现有的 <code>camera.npz</code> 放到仓库根目录。它需包含内参 <code>K</code>、畸变系数 <code>dist</code> 和采集分辨率 <code>image_size</code>。保持标定与运行时的相机、分辨率、焦距和裁剪设置一致。</p>
+      <p>在 <code>lsd_slam_reproduction</code> 目录检查去畸变效果。把 <code>--camera 0</code> 改成实际摄像头编号。</p>
+      <div class="command"><pre><code>python.exe ..\preview_undistorted_camera.py --calib ..\camera.npz --camera 0</code></pre></div>
+      <details>
+        <summary>没有标定文件时，怎样生成？</summary>
+        <p>用同一摄像头拍摄清晰的棋盘格照片，覆盖画面中央、边缘和四角，改变距离和倾角。建议拍摄 15–30 张，脚本至少需要识别成功 10 张。把照片放进仓库根目录的 <code>calibration_images</code>，回到仓库根目录运行下面的命令。<code>5</code> 和 <code>8</code> 是示例，请填写你的棋盘格横向、纵向内角点数。</p>
+        <div class="command"><pre><code>python.exe .\calibrate_camera.py --images .\calibration_images --cols 5 --rows 8 --out .\camera.npz</code></pre></div>
+      </details>
+    </section>
+    <section id="live">
+      <h2>3. 用相机启动</h2>
+      <p>在 <code>lsd_slam_reproduction</code> 目录运行任一命令。程序默认加载上一层的 <code>camera.npz</code>，也可通过 <code>--calib</code> 传入自己的文件。</p>
+      <div class="modes">
+        <article class="mode">
+          <h3>实时查看点云</h3>
+          <p>同时打开去畸变视频和官方点云预览窗口。初始化后，地图随采集逐步更新。</p>
+          <div class="command"><pre><code>python.exe .\live_camera.py --camera 0 --live-map</code></pre></div>
+        </article>
+        <article class="mode">
+          <h3>结束后查看点云</h3>
+          <p>采集时打开去畸变视频，结束后在结果目录中查看生成的地图。</p>
+          <div class="command"><pre><code>python.exe .\live_camera.py --camera 0</code></pre></div>
+        </article>
+      </div>
+      <p style="margin-top: 12px">开始时对着有纹理、远近层次分明的静态场景缓慢横移相机，让系统获得视差。结束时聚焦预览窗口，按 <kbd>Q</kbd> 或 <kbd>Esc</kbd>，等命令行完成导出。</p>
+      <details>
+        <summary>相机打不开或实时点云窗口一直为空</summary>
+        <p>检查摄像头编号和系统相机权限，关闭占用设备的应用。可在命令末尾加 <code>--backend dshow</code>。如果采集尺寸与标定尺寸不同，切回标定时的模式，或用当前模式重新标定。</p>
+        <p>点云窗口会在初始化后更新。先缓慢横移，让近处物体和远处背景同时入镜。若仍无更新，查看本次运行的 <code>camera.log</code>、<code>slam.log</code> 和 <code>viewer.log</code>。</p>
+      </details>
+    </section>
+    <section id="results">
+      <h2>4. 检查轨迹和地图</h2>
+      <p>每次采集都会生成一个 <code>runs/live-*</code> 目录。把生成的 <code>pc.ply</code> 拖入<a href="view-map.html">点云查看器</a>，用鼠标拖动旋转、滚轮缩放，或点击「俯视」。</p>
+      <table>
+        <thead><tr><th scope="col">结果文件</th><th scope="col">用途</th></tr></thead>
+        <tbody>
+          <tr><td><code>pc.ply</code></td><td>检查墙角、门框和桌沿等结构是否连贯。</td></tr>
+          <tr><td><code>trajectory.csv</code></td><td>查看跟踪成功时的相机位置与朝向。</td></tr>
+          <tr><td><code>map.bag</code></td><td>用 ROS 保存的关键帧、位姿图等建图消息。</td></tr>
+        </tbody>
+      </table>
+      <p style="margin-top: 12px">大片白墙点少很常见。回到已经拍过的位置时，如果同一面墙出现错开的两层，可检查轨迹是否发生漂移。单目地图使用相对尺度。</p>
+    </section>
+    <section id="room">
+      <h2>5. 用官方 Room 序列试跑</h2>
+      <p>下载 <a href="https://webshare.cvg.cit.tum.de/g/lsd/LSD_room.bag.zip">TUM Room 示例</a>，把解压得到的 <code>LSD_room.bag</code> 放到 <code>lsd_slam_reproduction/data/</code> 下。该序列含已校正画面和内参，可直接回放。</p>
+      <p>完成镜像构建后，在 <code>lsd_slam_reproduction</code> 目录运行。</p>
+      <div class="command"><pre><code>$inputDir = (Resolve-Path -LiteralPath 'data').Path
+$outputDir = Join-Path (Get-Location).Path ("runs/room-" + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+New-Item -ItemType Directory -Path $outputDir | Out-Null
+docker run --rm --platform linux/amd64 --network none --mount "type=bind,source=$inputDir,target=/data,readonly" --mount "type=bind,source=$outputDir,target=/results" cv-final-lsd-slam:indigo</code></pre></div>
+      <p>完成后到 <code>runs/room-*</code> 查看导出的文件。可对照 <a href="https://github.com/tum-vision/lsd_slam#1-quickstart--minimal-setup">LSD-SLAM 官方快速入门</a>。</p>
+    </section>
+  </main>
+  <script>
+    for (const command of document.querySelectorAll(".command")) {
+      const code = command.querySelector("code");
+      const header = document.createElement("div");
+      header.className = "command-head";
+      const title = document.createElement("span");
+      title.textContent = "PowerShell";
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = "复制命令";
+      button.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(code.textContent);
+          button.textContent = "已复制";
+        } catch {
+          const selection = window.getSelection();
+          const range = document.createRange();
+          range.selectNodeContents(code);
+          selection.removeAllRanges();
+          selection.addRange(range);
+          button.textContent = "已选中，按 Ctrl+C";
+        }
+      });
+      header.append(title, button);
+      command.prepend(header);
+    }
+  </script>
+</body>
+</html>
